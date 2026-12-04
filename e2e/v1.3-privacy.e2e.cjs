@@ -116,7 +116,7 @@ const op = (page, name, args) => page.evaluate(async ([n, a, id]) => {
       const r = await fetch(`${BASE}/`);
       const csp = r.headers.get("content-security-policy") || "";
       log("H1: CSP - csak saját eredet, keretbe ágyazás és plugin tiltva", /default-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && !/unsafe-eval/.test(csp), csp);
-      log("H2: HSTS, COOP, CORP, noindex", /max-age=63072000/.test(r.headers.get("strict-transport-security") || "") && r.headers.get("cross-origin-opener-policy") === "same-origin" && r.headers.get("cross-origin-resource-policy") === "same-origin" && /noindex/.test(r.headers.get("x-robots-tag") || ""));
+      log("H2: HSTS, COOP, CORP, noindex", /max-age=63072000/.test(r.headers.get("strict-transport-security") || "") && r.headers.get("cross-origin-opener-policy") === "same-origin-allow-popups" && r.headers.get("cross-origin-resource-policy") === "same-origin" && /noindex/.test(r.headers.get("x-robots-tag") || ""));
       log("H3: nincs X-Powered-By (technológia-felfedés)", r.headers.get("x-powered-by") === null);
     }
 

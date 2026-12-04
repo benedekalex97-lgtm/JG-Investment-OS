@@ -243,6 +243,8 @@ export interface AccessReport {
   tasks: Record<string, unknown>[];
   legacyProcesses: Record<string, unknown>[];
   importOrigin: Record<string, unknown>[];
+  /** v1.6: a CRM-ből sablonból készített Gmail-piszkozatok (címzett, sablon, tárgy, feladó, időpont, eredmény). */
+  emailDrafts: Record<string, unknown>[];
   privacyRequests: Record<string, unknown>[];
   accessLog: Record<string, unknown>[];
 }
@@ -273,6 +275,7 @@ export async function accessReport(tx: Tx, user: { id: string; name: string }, r
   const tasks = (await tx.query<Row>("select * from tasks where customer_id = $1 order by created_at, id", [customerId])).map((t) => taskFromRow(t, results.filter((x) => x.task_id === t.id)));
   const processes = (await tx.query<Row>("select * from processes where customer_id = $1 order by created_at, id", [customerId])).map(processFromRow);
   const origin = await tx.query<Row>("select * from app_privacy_import_origin($1)", [customerId]);
+  const drafts = await tx.query<Row>("select * from email_drafts where customer_id = $1 order by created_at, id", [customerId]);
   const requests = await tx.query<Row>("select id, kind, status, channel, received_at, due_at, closed_at from privacy_requests where customer_id = $1 order by received_at, id", [customerId]);
   const log = await tx.query<Row>("select at, user_id, action from audit_events where customer_id = $1 order by at, id", [customerId]);
   const [channel] = await tx.query<{ label: string }>("select label from crm_acquisition_channels where key = $1", [c.acquisitionChannel]);
@@ -297,11 +300,15 @@ export async function accessReport(tx: Tx, user: { id: string; name: string }, r
     })),
     legacyProcesses: processes.map((p) => ({ type: p.type, title: p.title, status: p.status, createdAt: p.createdAt, updatedAt: p.updatedAt })),
     importOrigin: origin.map((o) => ({ importId: o.import_id, sourceName: o.source_name, purpose: o.purpose, sourceVerification: o.source_verification, importedAt: iso(o.committed_at) })),
+    emailDrafts: drafts.map((d) => ({
+      template: d.template_key, to: d.to_email, recipientName: d.recipient_name, subject: d.subject, from: d.from_address, sender: name(d.sender_user_id),
+      status: d.status, createdAt: iso(d.created_at), completedAt: iso(d.completed_at),
+    })),
     privacyRequests: requests.map((x) => ({ id: x.id, kind: x.kind, status: x.status, channel: x.channel, receivedAt: iso(x.received_at), dueAt: iso(x.due_at), closedAt: iso(x.closed_at) })),
     accessLog: log.map((l) => ({ at: iso(l.at), action: l.action, user: name(l.user_id) })),
   };
   await privacyAudit(tx, user.id, "privacy.access_report", requestId, customerId, {
-    kind: r.kind, contacts: contacts.length, history: acts.length, tasks: tasks.length, imports: origin.length,
+    kind: r.kind, contacts: contacts.length, history: acts.length, tasks: tasks.length, imports: origin.length, emailDrafts: drafts.length,
   });
   return report;
 }

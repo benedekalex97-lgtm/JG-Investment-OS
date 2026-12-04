@@ -7,7 +7,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * Bezáráskor a fókusz visszakerül a megnyitó elemre; ha az közben eltűnt (pl. a lezárt feladat kikerült a listából), a `fallbackFocus`
  * elemre. Mobilon a tartalom a képernyő magasságán belül görgethető.
  */
-export function Modal({ open, onClose, title, children, fallbackFocus }: { open: boolean; onClose: () => void; title: string; children: ReactNode; fallbackFocus?: () => HTMLElement | null }) {
+export function Modal({ open, onClose, title, children, fallbackFocus, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; fallbackFocus?: () => HTMLElement | null; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const fallback = useRef(fallbackFocus);
@@ -34,7 +34,7 @@ export function Modal({ open, onClose, title, children, fallbackFocus }: { open:
       aria-label={title}
       onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg bg-surface p-0 text-ink shadow-xl backdrop:bg-carbon/50"
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} rounded-lg bg-surface p-0 text-ink shadow-xl backdrop:bg-carbon/50`}
     >
       {open ? (
         <div className="max-h-[85dvh] overflow-y-auto overscroll-contain p-5">

@@ -1,3 +1,4 @@
+import type { EmailDeps } from "@/server/email/drafts";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { createUser } from "@/server/auth/service";
@@ -49,9 +50,9 @@ export async function addPilotUsers(db: Db) {
   return { a, b };
 }
 
-export function makeApi(db: Db, env: "local" | "preview" | "production" = "local", clock?: () => Date) {
+export function makeApi(db: Db, env: "local" | "preview" | "production" = "local", clock?: () => Date, emailDeps?: () => EmailDeps) {
   const rt: Runtime = { state: "ok", db, env };
-  return createApi(async () => rt, clock);
+  return createApi(async () => rt, clock, emailDeps);
 }
 
 const ORIGIN = "http://localhost:3000";
