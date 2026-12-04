@@ -83,6 +83,16 @@ export function historyEntry(a: Activity, snap: Pick<DataSnapshot, "tasks" | "pr
       }
       return { ...base, kind: "other", title: ACTIVITY_LABELS.acquisition_change, details: details.length ? details : [{ label: "Összefoglaló", value: a.summary }] };
     }
+    case "email_draft_created": {
+      // v1.6: a piszkozat a munkatárs Gmail-postafiókjában készült; az elküldést a CRM nem látja (a Gmailben történik).
+      const details: HistoryDetail[] = [];
+      if (m.emailTemplateLabel ?? m.emailTemplate) details.push({ label: "Sablon", value: m.emailTemplateLabel ?? m.emailTemplate! });
+      if (m.emailTo) details.push({ label: "Címzett", value: m.emailTo });
+      if (m.emailSubject) details.push({ label: "Tárgy", value: m.emailSubject });
+      if (m.emailFrom) details.push({ label: "Feladó", value: m.emailFrom });
+      if (!details.length) details.push({ label: "Összefoglaló", value: a.summary });
+      return { ...base, kind: "other", title: ACTIVITY_LABELS.email_draft_created, details };
+    }
     default: {
       // Minden más (régi) naplózott esemény változatlan összefoglalóval, a megőrzött kiegészítő adatokkal.
       const details: HistoryDetail[] = [{ label: "Összefoglaló", value: a.summary, multiline: true }];

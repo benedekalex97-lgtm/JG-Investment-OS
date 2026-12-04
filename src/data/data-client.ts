@@ -10,7 +10,8 @@ export const DATA_MESSAGES = {
   exportFailed: "Az exportálás nem sikerült. Próbáld újra, vagy fordulj a rendszerüzemeltetőhöz.",
 } as const;
 
-export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; message: string };
+/** Hibánál a `field` (ha a szerver megadta) jelzi, melyik űrlapmezőhöz tartozik az üzenet. */
+export type ApiResult<T> = { ok: true; value: T } | { ok: false; status: number; message: string; field?: string };
 
 async function parse<T>(res: Response): Promise<ApiResult<T>> {
   let body: Record<string, unknown> = {};
@@ -21,7 +22,7 @@ async function parse<T>(res: Response): Promise<ApiResult<T>> {
   }
   if (res.ok) return { ok: true, value: body as T };
   const fallback = res.status === 401 ? DATA_MESSAGES.session : res.status === 403 ? DATA_MESSAGES.forbidden : DATA_MESSAGES.server;
-  return { ok: false, status: res.status, message: typeof body.message === "string" ? body.message : fallback };
+  return { ok: false, status: res.status, message: typeof body.message === "string" ? body.message : fallback, ...(typeof body.field === "string" ? { field: body.field } : {}) };
 }
 
 export async function upload<T>(path: string, file: File, meta: unknown): Promise<ApiResult<T>> {

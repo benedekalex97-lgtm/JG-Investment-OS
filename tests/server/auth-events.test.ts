@@ -16,6 +16,8 @@ import { addPilotUsers, client, DRIVERS, makeApi, makeTestDb, PASSWORD_A, PASSWO
 const CHROME_WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
 const V14 = MIGRATIONS.slice(0, 13);
+/** v1.5 séma (0014-ig): a v1.6 (0015) ebben a tesztben nem játszik szerepet. */
+const V15 = MIGRATIONS.slice(0, 14);
 
 type Row = { event: string; method: string; user_id: string | null; email: string | null; reason: string | null; device: string | null };
 const events = (t: TestDb) => t.db.system((tx) => tx.query<Row>("select event, method, user_id, email, reason, device from auth_events order by id"));
@@ -40,7 +42,7 @@ describe.each(DRIVERS)("v1.5 migráció és visszagörgetés (%s)", (kind) => {
     try {
       await migrate(t.db, { env: "local", migrations: V14 });
       const { a } = await addPilotUsers(t.db);
-      expect((await migrate(t.db, { env: "local" })).applied).toEqual(["0014_auth_events"]);
+      expect((await migrate(t.db, { env: "local", migrations: V15 })).applied).toEqual(["0014_auth_events"]);
       const rec = (...args: unknown[]) => t.db.system((tx) => tx.query("select auth_record_event($1, $2, $3, $4, $5, $6)", args));
       await rec("login_success", "google", a.id, "Pilot.Egy@Example.TEST", null, "Chrome · Windows");
       // Ismeretlen felhasználó-azonosító nem kerül be (az e-mail igen).
@@ -69,11 +71,11 @@ describe.each(DRIVERS)("v1.5 migráció és visszagörgetés (%s)", (kind) => {
 
       // Rollback: bejegyzés mellett megáll; tudatos vállalással a v1.4 sémára áll vissza; újra alkalmazható.
       await expect(t.db.system((tx) => tx.exec(sql15))).rejects.toThrow(/belépési naplóban 2 bejegyzés/);
-      expect(await checkSchema(t.db, "local")).toEqual({ ok: true });
+      expect(await checkSchema(t.db, "local", V15)).toEqual({ ok: true });
       await t.db.system(async (tx) => { await tx.query("select set_config('jg.rollback_discard_auth_events', 'yes', true)"); await tx.exec(sql15); });
       expect(await checkSchema(t.db, "local", V14)).toEqual({ ok: true });
       expect(await t.db.system((tx) => tx.query("select to_regclass('auth_events') as t, to_regprocedure('auth_record_event(text,text,text,text,text,text)') as f"))).toEqual([{ t: null, f: null }]);
-      expect((await migrate(t.db, { env: "local" })).applied).toEqual(["0014_auth_events"]);
+      expect((await migrate(t.db, { env: "local", migrations: V15 })).applied).toEqual(["0014_auth_events"]);
     } finally {
       await t.cleanup();
     }

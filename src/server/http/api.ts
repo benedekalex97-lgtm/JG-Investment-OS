@@ -11,6 +11,8 @@ import { permissionsOf } from "../data/permissions";
 import { handleData } from "./data-api";
 import { handleSettings } from "./settings-api";
 import { handlePrivacy } from "./privacy-api";
+import { defaultEmailDeps, handleEmail } from "./email-api";
+import type { EmailDeps } from "../email/drafts";
 import { csrfProblem } from "./guards";
 
 /**
@@ -43,7 +45,7 @@ const logError = (where: string, e: unknown) => {
   console.error(`[jg-os] ${where}:`, x?.code ?? x?.name ?? "hiba", x?.constraint ?? "");
 };
 
-export function createApi(getRuntime: () => Promise<Runtime>, clock: () => Date = () => new Date()) {
+export function createApi(getRuntime: () => Promise<Runtime>, clock: () => Date = () => new Date(), emailDeps: () => EmailDeps = defaultEmailDeps) {
   return async function handle(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.replace(/^\/api\//, "").replace(/\/$/, "");
     try {
@@ -95,6 +97,9 @@ export function createApi(getRuntime: () => Promise<Runtime>, clock: () => Date 
 
       // v1.3 adatvédelem (érintetti kérelmek, kivonat, tiltakozás, anonimizálás, megőrzés): adatvédelmi joggal, lásd privacy-api.ts.
       if (path.startsWith("privacy/")) return handlePrivacy(req, path, db, user, clock);
+
+      // v1.6 levél sablonból (Gmail-piszkozat a munkatárs saját postafiókjában): crm.email.draft joggal, lásd email-api.ts.
+      if (path.startsWith("email/")) return handleEmail(req, path, db, user, { ...emailDeps(), clock });
 
       if (path === "crm/snapshot") {
         if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);

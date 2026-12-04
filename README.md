@@ -14,6 +14,12 @@ npm run typecheck && npm run lint && npm test -- --run && npm run build
 npm run e2e          # Playwright E2E, saját szerverrel és ideiglenes adatbázissal (lásd e2e/README.md)
 ```
 
+## Levél sablonból — Gmail-piszkozat (v1.6)
+Az ügyféladatlapon a **Levél sablonból** gomb (`crm.email.draft`): jóváhagyott sablonból (első: *Bemutatkozó levél*), a nyilvántartott
+címre, személyes névjeggyel készül levél. Előnézet után a munkatárs **saját Gmail-fiókjában piszkozat** jön létre; a CRM nem küld
+levelet. Tiltakozás, tiltott e-mail-csatorna és tiltólista esetén nem készíthető. A piszkozat az ügyfél előzményeiben is megjelenik.
+Előfeltétel: Gmail API és `gmail.compose` hatókör a Google OAuth-kliensen. Részletek: `docs/V1.6-EMAIL.md`.
+
 ## Belépési napló (v1.5)
 Beállítások › **Belépési napló** (`crm.settings.audit.read`): ki, mikor, milyen módon (Google / jelszó) és melyik eszközről lépett be vagy ki,
 valamint a sikertelen belépési kísérletek okkal. IP-címet és jelszót nem tárol; 12 hónapig őrződik. Részletek: `docs/V1.5-LOGIN-AUDIT.md`.
@@ -59,6 +65,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS v4 + Zod 4 + Vitest — az AxFl
 | Oldalak | `src/app/**` |
 
 ## Dokumentáció
+- `docs/V1.6-EMAIL.md` — **v1.6: levél sablonból Gmail-piszkozatként (JG Email System folyamata); jog, megfelelőség, napló, adatvédelem, Google-előfeltételek; migráció 0015 és rollback**
 - `docs/V1.5-LOGIN-AUDIT.md` — **v1.5: belépési napló (sikeres / sikertelen belépés, kilépés, eszköz); jogosultság, adatvédelem, 12 hónapos megőrzés; migráció 0014 és rollback**
 - `docs/V1.4-OPTEN-JOGI-ANYAGOK.md` — **TERVEZET: az Opten cégadatbázis felhasználásának jogi előfeltételei, LIA-kiegészítés, telefonos szkript, 14. cikk szerinti tájékoztató, e-mail-lábléc**
 - `docs/V1.4-MULTIPLE-PHONES.md` — **v1.4: több telefonszám ügyfelenként (fő + legfeljebb 9 további); import több számmal egy cellában; egyezés, tiltólista, törlés, export; migráció 0013 és rollback**

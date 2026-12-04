@@ -159,6 +159,13 @@ export interface ActivityMeta {
   toAcquisitionDetail?: string | null;
   taskId?: string;
   restrictionKind?: RestrictionKind | null;
+  /** v1.6: sablonból készített Gmail-piszkozat (a CRM nem küld levelet; a munkatárs a Gmailben küldi el). */
+  emailDraftId?: string;
+  emailTemplate?: string;
+  emailTemplateLabel?: string;
+  emailTo?: string;
+  emailSubject?: string;
+  emailFrom?: string;
 }
 
 export interface Activity {

@@ -28,7 +28,14 @@ export const CUSTOMER_ADMIN_PERMISSIONS = ["crm.customer.delete"] as const;
  * felülvizsgálat (`crm.privacy.manage`), illetve a visszafordíthatatlan anonimizálás (`crm.privacy.erase`) - külön kiosztandó.
  */
 export const PRIVACY_PERMISSIONS = ["crm.privacy.manage", "crm.privacy.erase"] as const;
-export const CRM_PERMISSIONS = [...DATA_PERMISSIONS, ...ADMIN_PERMISSIONS, ...CUSTOMER_ADMIN_PERMISSIONS, ...PRIVACY_PERMISSIONS] as const;
+/**
+ * v1.6: levél-piszkozat készítése jóváhagyott sablonból (JG Email System) a munkatárs saját Gmail-postafiókjában. Napi munkajog, nem
+ * adminisztratív: a Beállítások menühöz nem ad hozzáférést.
+ */
+export const EMAIL_PERMISSIONS = ["crm.email.draft"] as const;
+export const CRM_PERMISSIONS = [...DATA_PERMISSIONS, ...ADMIN_PERMISSIONS, ...CUSTOMER_ADMIN_PERMISSIONS, ...PRIVACY_PERMISSIONS, ...EMAIL_PERMISSIONS] as const;
+/** A Beállítások menüt megnyitó jogok (a v1.6 e-mail-jog napi munkajog, ezért nincs köztük). */
+export const SETTINGS_ACCESS_PERMISSIONS = [...DATA_PERMISSIONS, ...ADMIN_PERMISSIONS, ...CUSTOMER_ADMIN_PERMISSIONS, ...PRIVACY_PERMISSIONS] as const;
 export type CrmPermission = (typeof CRM_PERMISSIONS)[number];
 export const isDataPermission = (s: string): s is DataPermission => (DATA_PERMISSIONS as readonly string[]).includes(s);
 export const isCrmPermission = (s: string): s is CrmPermission => (CRM_PERMISSIONS as readonly string[]).includes(s);
@@ -43,6 +50,7 @@ export const PERMISSION_LABELS: Record<CrmPermission, string> = {
   "crm.customer.delete": "Ügyfél törlése (eltávolítás az aktív CRM-ből, visszaállítható)",
   "crm.privacy.manage": "Adatvédelem: érintetti kérelmek, hozzáférési kivonat, tiltakozás rögzítése, megőrzés",
   "crm.privacy.erase": "Adatvédelem: végleges anonimizálás törlési kérelem alapján (visszafordíthatatlan)",
+  "crm.email.draft": "Levél sablonból: Gmail-piszkozat készítése az ügyfélnek (saját postafiókban)",
 };
 
 /** A kérés tranzakciójában (asUser) ellenőrzi a jogot. Bármilyen hiba esetén hamis. */

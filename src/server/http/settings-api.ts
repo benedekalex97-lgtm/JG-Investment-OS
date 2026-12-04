@@ -2,7 +2,7 @@ import type { AuthUser } from "../auth/service";
 import { listUsers } from "../auth/service";
 import type { Db, Tx } from "../db/types";
 import { features } from "../features";
-import { hasPermission, permissionsOf, PERMISSION_LABELS, CRM_PERMISSIONS, ADMIN_PERMISSIONS, CUSTOMER_ADMIN_PERMISSIONS, PRIVACY_PERMISSIONS, type CrmPermission } from "../data/permissions";
+import { hasPermission, permissionsOf, PERMISSION_LABELS, CRM_PERMISSIONS, ADMIN_PERMISSIONS, CUSTOMER_ADMIN_PERMISSIONS, PRIVACY_PERMISSIONS, SETTINGS_ACCESS_PERMISSIONS, type CrmPermission } from "../data/permissions";
 import { CATALOG_KINDS, createCatalogItem, listCatalog, reorderCatalog, SettingsError, SPECS, updateCatalogItem, type CatalogKind } from "../settings/catalog";
 import { auditQuery, changePermissions, listAdminUsers, listAudit, logRejection, PermissionChangeError } from "../settings/admin";
 import { listLogins, loginsQuery } from "../settings/logins";
@@ -75,7 +75,7 @@ const logError = (where: string, e: unknown) => {
 async function withPermission<T>(db: Db, user: AuthUser, route: Route, path: string, method: Method, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const r = await db.asUser(user.id, async (tx) => {
     let ok = false;
-    for (const p of route.permission === "any_settings" ? CRM_PERMISSIONS : [route.permission]) if (!ok) ok = await hasPermission(tx, p);
+    for (const p of route.permission === "any_settings" ? SETTINGS_ACCESS_PERMISSIONS : [route.permission]) if (!ok) ok = await hasPermission(tx, p);
     if (!ok) {
       if (method !== "GET") await logRejection(tx, "settings.denied", entityOf(path), path, `Hiányzó jogosultság: ${route.permission}`);
       return DENIED;

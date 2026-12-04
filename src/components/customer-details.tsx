@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { optionLabel, RestrictedBadge, TypeBadge, useCrmConfig } from "@/components/common";
 import { StatusSelect } from "@/components/status-select";
+import { EmailDraftButton } from "@/components/email-draft";
 import { SelectInput, TextArea, TextInput } from "@/components/ui/form";
 import { Button, Card } from "@/components/ui/primitives";
 import { useCrmData } from "@/data/store";
@@ -59,10 +60,12 @@ export function CustomerHeader({ customer, data, onNewTask, className }: { custo
         </div>
         <StatusSelect customer={customer} />
       </header>
-      {/* CRM-011: gyorsműveletek. A tel:/mailto: csak a külső alkalmazást nyitja meg; a CRM ebből nem naplóz kapcsolatfelvételt. */}
+      {/* CRM-011: gyorsműveletek. A tel:/mailto: csak a külső alkalmazást nyitja meg; a CRM ebből nem naplóz kapcsolatfelvételt.
+          v1.6: a „Levél sablonból” Gmail-piszkozatot készít (crm.email.draft joggal), és ezt az előzményekbe is rögzíti. */}
       <div role="group" aria-label="Gyorsműveletek" className="flex flex-wrap items-start gap-2 border-t border-line px-4 py-3">
         <QuickLink label="Hívás" channel={q.call} />
         <QuickLink label="E-mail" channel={q.email} />
+        <EmailDraftButton customerId={customer.id} />
         <button type="button" onClick={onNewTask} aria-haspopup="dialog" className={buttonStyles("secondary", "sm")}>Új feladat</button>
       </div>
     </Card>

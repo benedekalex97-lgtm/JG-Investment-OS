@@ -13,7 +13,8 @@
     "db": "tsx --env-file-if-exists=.env.local scripts/db.ts",
     "e2e:data": "node e2e/v1.0-data.e2e.cjs",
     "e2e:channels": "node e2e/v1.2-channels.e2e.cjs",
-    "e2e:privacy": "node e2e/v1.3-privacy.e2e.cjs"
+    "e2e:privacy": "node e2e/v1.3-privacy.e2e.cjs",
+    "e2e:email": "node e2e/v1.6-email.e2e.cjs"
   },
   "dependencies": {
     "next": "^16.4.6",
