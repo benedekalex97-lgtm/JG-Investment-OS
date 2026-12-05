@@ -249,14 +249,19 @@ export const DAILY_FILTERS = [
   { key: "overdue", label: "Lejárt" },
   { key: "today", label: "Ma esedékes" },
   { key: "next7", label: "Következő 7 nap" },
+  { key: "later", label: "Később" },
   { key: "nodue", label: "Határidő nélkül" },
+  { key: "all", label: "Összes nyitott" },
 ] as const;
 export type DailyFilter = (typeof DAILY_FILTERS)[number]["key"];
 
 /**
- * Napi feladatlista (CRM-010): a nyitott feladatok budapesti nap szerint csoportosítva. `assigneeId` megadásakor csak az adott
+ * Napi feladatlista (CRM-010, v1.7 UX-01): a nyitott feladatok budapesti nap szerint csoportosítva. A Lejárt / Ma esedékes /
+ * Következő 7 nap / Később / Határidő nélkül csoportok együtt pontosan lefedik a nyitott feladatokat (minden nyitott feladat
+ * pontosan egybe kerül), az „Összes nyitott” mindet tartalmazza - így egy két hét múlva esedékes feladat is megtalálható. `assigneeId` megadásakor csak az adott
  * munkatárs feladatai (a meglévő `assigneeId` alapján; nincs kitalált hozzárendelés). Lezárt feladat egyik csoportba sem kerül.
- * Rendezés: lejárt és közelgő - a legkorábbi határidő elöl; mai - határidő szerint; határidő nélkül - felvételi idő, majd azonosító.
+ * Rendezés: lejárt, közelgő és későbbi - a legkorábbi határidő elöl; mai - határidő szerint; határidő nélkül - felvételi idő, majd
+ * azonosító; összes - határidő szerint, a határidő nélküliek a végén (a `dueTime` szerint).
  */
 export function dailyTasks(snap: DataSnapshot, now: Date, assigneeId?: string): Record<DailyFilter, Task[]> {
   const today = dayKey(now);
@@ -269,7 +274,9 @@ export function dailyTasks(snap: DataSnapshot, now: Date, assigneeId?: string): 
     overdue: open.filter((t) => t.dueAt !== undefined && key(t) < today).sort(byDue),
     today: open.filter((t) => t.dueAt !== undefined && key(t) === today).sort(byDue),
     next7: open.filter((t) => t.dueAt !== undefined && key(t) > today && key(t) <= week).sort(byDue),
+    later: open.filter((t) => t.dueAt !== undefined && key(t) > week).sort(byDue),
     nodue: open.filter((t) => t.dueAt === undefined).sort(byCreated),
+    all: [...open].sort(byDue),
   };
 }
 

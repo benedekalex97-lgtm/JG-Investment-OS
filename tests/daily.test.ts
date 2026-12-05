@@ -40,6 +40,7 @@ describe("CRM-010 — napi feladatlista", () => {
       today: mk("phone_call", due("2026-10-20")),
       in7: mk("follow_up", due("2026-10-27")),
       in8: mk("follow_up", due("2026-10-28")),
+      in14: mk("phone_call", due("2026-11-03")),
       tomorrow: mk("online_meeting", due("2026-10-21")),
       none1: mk("other"),
       none2: mk("other"),
@@ -65,7 +66,37 @@ describe("CRM-010 — napi feladatlista", () => {
     expect(d.today.map((x) => x.id)).toEqual([t.today.id]);
     expect(d.next7.map((x) => x.id)).toEqual([t.tomorrow.id, t.in7.id]);
     expect(d.nodue.map((x) => x.id)).toEqual([t.none1.id, t.none2.id]);
-    expect(Object.values(d).flat().map((x) => x.id)).not.toContain(t.in8.id);
+    expect(d.next7.map((x) => x.id)).not.toContain(t.in8.id);
+  });
+  it("UX-01: a 7 napon túli feladat a „Később” csoportban; az „Összes nyitott” minden nyitott saját feladatot tartalmaz", () => {
+    const { r, t } = setup();
+    const d = dailyTasks(r.getSnapshot(), NOW, U);
+    // +8 és +14 nap (budapesti nap szerint): Később, a legkorábbi határidő elöl.
+    expect(d.later.map((x) => x.id)).toEqual([t.in8.id, t.in14.id]);
+    // Összes nyitott: határidő szerint, a határidő nélküliek a végén; a lezárt és a másik munkatársé nincs benne.
+    expect(d.all.map((x) => x.id)).toEqual([t.older.id, t.old.id, t.yesterday.id, t.today.id, t.tomorrow.id, t.in7.id, t.in8.id, t.in14.id, t.none1.id, t.none2.id]);
+    expect(d.all.map((x) => x.id)).not.toContain(t.done.id);
+    expect(d.all.map((x) => x.id)).not.toContain(t.foreign.id);
+    // A részcsoportok pontosan lefedik az összeset: minden nyitott feladat egy és csak egy időszakba esik.
+    const parts = [d.overdue, d.today, d.next7, d.later, d.nodue].flat().map((x) => x.id);
+    expect(parts.length).toBe(d.all.length);
+    expect([...parts].sort()).toEqual(d.all.map((x) => x.id).sort());
+    // A saját nézet száma egyezik az adott munkatárs nyitott feladataival (a repóból közvetlenül számolva).
+    const openMine = r.getSnapshot().tasks.filter((x) => x.assigneeId === U && x.status !== "done").length;
+    expect(d.all.length).toBe(openMine);
+    // Csapatnézet: a másik munkatárs feladata is benne van.
+    expect(dailyTasks(r.getSnapshot(), NOW).all.map((x) => x.id)).toContain(t.foreign.id);
+  });
+  it("UX-01: a „Később” határa budapesti nap: a +7. nap vége még Következő 7 nap, a +8. nap eleje már Később", () => {
+    const r = tickRepo(emptySnapshot());
+    const c = val(r.createCustomerFromForm({ type: "individual", acquisitionChannel: "egyeb", name: "Határ Hedvig", recordedBy: U })).customer;
+    const mk = (dueAt: string) => val(r.createTask({ customerId: c.id, taskType: "other", assigneeId: U, recordedBy: U, dueAt }));
+    // NOW: 2026-10-20 00:30 Budapest. +7. nap: 2026-10-27; 23:30 Budapest = 22:30 UTC (CET, az óraátállítás 10-25-én volt).
+    const lastOf7 = mk("2026-10-27T22:30:00.000Z");
+    const firstOf8 = mk("2026-10-27T23:30:00.000Z");
+    const d = dailyTasks(r.getSnapshot(), NOW, U);
+    expect(d.next7.map((x) => x.id)).toEqual([lastOf7.id]);
+    expect(d.later.map((x) => x.id)).toEqual([firstOf8.id]);
   });
   it("N6: a lezárt feladat egyik nyitott csoportban sem szerepel; újranyitás után visszakerül", () => {
     const { r, t } = setup();

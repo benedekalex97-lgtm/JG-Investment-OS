@@ -137,7 +137,7 @@ const rowLabels = (page) => page.locator('[data-testid="catalog-row"] [data-test
     log("SET-001: áttekintés valós adatokkal (3 aktív felhasználó, 7 státusz, 6 típus, import kikapcsolva)",
       stats.some((s) => s.startsWith("Aktív felhasználók3")) && stats.some((s) => s.startsWith("Aktív Pipeline-státuszok7")) && stats.some((s) => s.startsWith("Aktív feladattípusok6")) && stats.some((s) => s.includes("Véglegesítés kikapcsolva")), stats.join(" | "));
     const navItems = await pageA.locator('nav[aria-label="Beállítások"] a').allTextContents();
-    log("N05: admin: a működő aloldalak elérhetők, az adatkezelési jog nélküliek nem", navItems.join("|") === "Áttekintés|Felhasználók és jogosultságok|Pipeline-státuszok|Érkezési csatornák|Feladattípusok|Input-opciók|Változásnapló", navItems.join("|"));
+    log("N05: admin: a működő aloldalak elérhetők (v1.5-től a Belépési napló is, audit-olvasási joggal), az adatkezelési jog nélküliek nem", navItems.join("|") === "Áttekintés|Felhasználók és jogosultságok|Pipeline-státuszok|Érkezési csatornák|Feladattípusok|Input-opciók|Változásnapló|Belépési napló", navItems.join("|"));
     await checkPage(pageA, "desktop", "beallitasok attekintes");
 
     await pageA.goto(BASE + "/settings/pipeline", { waitUntil: "networkidle" });

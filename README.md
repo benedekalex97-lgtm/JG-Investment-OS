@@ -14,6 +14,12 @@ npm run typecheck && npm run lint && npm test -- --run && npm run build
 npm run e2e          # Playwright E2E, saját szerverrel és ideiglenes adatbázissal (lásd e2e/README.md)
 ```
 
+## Teljes feladatlista és visszatérés a listához (v1.7)
+Az Áttekintés feladatlistája a **Később** (7 napon túli) és az **Összes nyitott** szűrővel minden nyitott feladatot megmutat; a
+„Nyitott feladataim” csempe a teljes darabszámot adja. A nézet (saját / csapat) és a szűrő az URL-ben marad, így ügyfél megnyitása, a
+Vissza gomb és az oldalfrissítés után ugyanaz a lista látszik, a fókusz a kiinduló feladatsoron. A használhatósági audit első csomagja
+(UX-01, UX-02). Részletek: `docs/V1.7-DAILY-TASK-LIST.md`.
+
 ## Levél sablonból — Gmail-piszkozat (v1.6)
 Az ügyféladatlapon a **Levél sablonból** gomb (`crm.email.draft`): jóváhagyott sablonból (első: *Bemutatkozó levél*), a nyilvántartott
 címre, személyes névjeggyel készül levél. Előnézet után a munkatárs **saját Gmail-fiókjában piszkozat** jön létre; a CRM nem küld
@@ -66,6 +72,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS v4 + Zod 4 + Vitest — az AxFl
 
 ## Dokumentáció
 - `docs/V1.6-EMAIL.md` — **v1.6: levél sablonból Gmail-piszkozatként (JG Email System folyamata); jog, megfelelőség, napló, adatvédelem, Google-előfeltételek; migráció 0015 és rollback**
+- `docs/V1.7-DAILY-TASK-LIST.md` — **v1.7: teljes feladatlista (Később, Összes nyitott), a nézet és a szűrő megőrzése, visszatérés a kiinduló sorhoz (audit UX-01, UX-02)**
 - `docs/V1.5-LOGIN-AUDIT.md` — **v1.5: belépési napló (sikeres / sikertelen belépés, kilépés, eszköz); jogosultság, adatvédelem, 12 hónapos megőrzés; migráció 0014 és rollback**
 - `docs/V1.4-OPTEN-JOGI-ANYAGOK.md` — **TERVEZET: az Opten cégadatbázis felhasználásának jogi előfeltételei, LIA-kiegészítés, telefonos szkript, 14. cikk szerinti tájékoztató, e-mail-lábléc**
 - `docs/V1.4-MULTIPLE-PHONES.md` — **v1.4: több telefonszám ügyfelenként (fő + legfeljebb 9 további); import több számmal egy cellában; egyezés, tiltólista, törlés, export; migráció 0013 és rollback**

@@ -599,7 +599,7 @@ async function checkPage(page, label, tag) {
       const mf = pageA.locator("#mai-feladataim");
       const napiRows = () => mf.locator("li[data-task-id]", { hasText: "Napi Nándor" });
       const filter = (name) => mf.getByRole("button", { name: new RegExp(`^${name}`) });
-      L("N: a „Mai feladataim” blokk az Áttekintésen, alapértelmezetten a saját feladatokkal; lejárt feladat esetén azzal kezd", (await mf.getByRole("heading", { name: "Mai feladataim" }).isVisible()) && (await mf.getByRole("button", { name: "Saját feladataim" }).getAttribute("aria-pressed")) === "true" && (await filter("Lejárt").getAttribute("aria-pressed")) === "true");
+      L("N: a „Saját feladatok” blokk az Áttekintésen, alapértelmezetten a saját feladatokkal; lejárt feladat esetén azzal kezd", (await mf.getByRole("heading", { name: "Saját feladatok" }).isVisible()) && (await mf.getByRole("button", { name: "Saját feladataim" }).getAttribute("aria-pressed")) === "true" && (await filter("Lejárt").getAttribute("aria-pressed")) === "true");
       const overdueIds = await napiRows().evaluateAll((els) => els.map((e) => e.getAttribute("data-task-id")));
       L("N2/N7: Lejárt szűrő, a legrégebbi határidő elöl", JSON.stringify(overdueIds) === JSON.stringify([t3.id, t1.id]), JSON.stringify(overdueIds));
       L("N8: a sorban az ügyfél neve, a feladat típusa, a határidő és a lejárt jelzés látszik", (await napiRows().first().innerText()).includes("Telefonhívás") && (await napiRows().first().innerText()).includes(`Határidő: ${huDate(dateInput(-3))}`) && (await napiRows().first().innerText()).includes("Lejárt"));
@@ -609,6 +609,40 @@ async function checkPage(page, label, tag) {
       L("N4: Következő 7 nap (a 9 nap múlvai nem)", JSON.stringify(await napiRows().allInnerTexts().then((a) => a.map((x) => x.split("\n")[0]))) === JSON.stringify(["Utánkövetés"]));
       await filter("Határidő nélkül").click();
       L("N5: Határidő nélkül", JSON.stringify(await napiRows().allInnerTexts().then((a) => a.map((x) => x.split("\n")[0]))) === JSON.stringify(["Egyéb"]));
+      // v1.7 UX-01: a 7 napon túli feladat is megtalálható; az „Összes nyitott” minden saját nyitott feladatot mutat.
+      await filter("Később").click();
+      L("UX-01: Később: a 9 nap múlvai feladat", JSON.stringify(await napiRows().allInnerTexts().then((a) => a.map((x) => x.split("\n")[0]))) === JSON.stringify(["Utánkövetés"]));
+      await filter("Összes nyitott").click();
+      const allNapi = await napiRows().evaluateAll((els) => els.map((e) => e.getAttribute("data-task-id")));
+      L("UX-01: Összes nyitott: mind a 6 nyitott feladat, a legkorábbi határidő elöl, a határidő nélküli a végén", allNapi.length === 6 && allNapi[0] === t3.id && (await napiRows().last().innerText()).startsWith("Egyéb"), JSON.stringify(allNapi));
+      L("UX-01: a „Nyitott feladataim” csempe és a szűrő száma egyezik", (await pageA.getByRole("button", { name: /Nyitott feladataim/ }).innerText()).split("\n")[0].trim() === (await filter("Összes nyitott").innerText()).replace(/^\D+/, "").trim());
+      // v1.7 UX-02: a csapat „Következő 7 nap” nézetéből ügyfelet nyitva, majd Vissza: ugyanaz a nézet, a fókusz a kiinduló soron.
+      await mf.getByRole("button", { name: "Csapat összes feladata" }).click();
+      await filter("Következő 7 nap").click();
+      L("UX-02: a nézet és a szűrő az URL-ben (személyes adat nélkül)", /[?&]nezet=csapat/.test(pageA.url()) && /[?&]szuro=7-nap/.test(pageA.url()) && !pageA.url().includes("Napi"), pageA.url());
+      const fromRow = napiRows().first();
+      const fromId = await fromRow.getAttribute("data-task-id");
+      await fromRow.getByRole("link", { name: "Napi Nándor" }).click();
+      await pageA.waitForURL(`**/customers/${napiId}`);
+      await pageA.waitForSelector("main h1:has-text('Napi Nándor')");
+      await pageA.goBack();
+      await mf.locator("li[data-task-id]").first().waitFor();
+      await pageA.waitForFunction(() => document.activeElement?.closest("li[data-task-id]") !== null, null, { timeout: 5000 }).catch(() => {});
+      const focusedId = await pageA.evaluate(() => document.activeElement?.closest("li[data-task-id]")?.getAttribute("data-task-id") ?? null);
+      L("UX-02: Vissza után ugyanaz a nézet (csapat, Következő 7 nap), a fókusz a kiinduló feladatsoron",
+        (await mf.getByRole("button", { name: "Csapat összes feladata" }).getAttribute("aria-pressed")) === "true" && (await filter("Következő 7 nap").getAttribute("aria-pressed")) === "true" && focusedId === fromId, `${focusedId} vs ${fromId}`);
+      await pageA.reload({ waitUntil: "networkidle" });
+      await mf.locator("li[data-task-id]").first().waitFor();
+      L("UX-02: oldalfrissítés után is ugyanaz a nézet és szűrő", (await mf.getByRole("button", { name: "Csapat összes feladata" }).getAttribute("aria-pressed")) === "true" && (await filter("Következő 7 nap").getAttribute("aria-pressed")) === "true");
+      await napiRows().first().getByRole("link", { name: "Napi Nándor" }).click();
+      await pageA.waitForURL(`**/customers/${napiId}`);
+      await pageA.locator('nav[aria-label^="Fő navigáció"] a:visible', { hasText: "Áttekintés" }).first().click();
+      await pageA.waitForURL(/\/(\?.*)?$/);
+      await mf.locator("li[data-task-id]").first().waitFor();
+      await pageA.waitForTimeout(300);
+      L("UX-02: menüből (nem Vissza gombbal) érkezve a fókusz nem ugrik a listára", await pageA.evaluate(() => !document.activeElement?.closest("li[data-task-id]")));
+      await mf.getByRole("button", { name: "Saját feladataim" }).click();
+      await filter("Határidő nélkül").click();
       L("N6: lezárt feladat nem szerepel a nyitottak között (a Minta Kft. lezárt Telefonhívása)", (await mf.locator("li[data-task-id]", { hasText: "Minta Kft." }).filter({ hasText: "Telefonhívás" }).count()) === 0);
       await checkPage(pageA, "desktop", "Mai feladataim");
       // N9/N10 + telefonos munkafolyamat: a listából modál, Output, lezárás, következő feladat, vissza a frissült listához.
@@ -627,7 +661,7 @@ async function checkPage(page, label, tag) {
       await dm.getByRole("button", { name: "Vissza a listához" }).click();
       await dlg(pageA).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
       await settle(pageA);
-      L("N10: mentés után a lista frissül: eggyel kevesebb lejárt feladat, ügyféloldalra navigálás nélkül", (await napiRows().count()) === overdueBefore - 1 && pageA.url() === BASE + "/");
+      L("N10: mentés után a lista frissül: eggyel kevesebb lejárt feladat, ügyféloldalra navigálás nélkül", (await napiRows().count()) === overdueBefore - 1 && new URL(pageA.url()).pathname === "/");
       await filter("Ma esedékes").click();
       L("F10/N10: a létrehozott következő feladat a „Ma esedékes” listában", (await napiRows().filter({ hasText: "Telefonhívás" }).count()) === 1);
 
